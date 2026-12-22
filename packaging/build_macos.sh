@@ -11,15 +11,11 @@ echo "Building DupSweeper for macOS ($ARCH)"
 BIN_DIR="$(pwd)/build-tools-mac"
 mkdir -p "$BIN_DIR"
 
-fetch_evermeet_intel() {
-  local tool="$1"
-  local zip_path="$BIN_DIR/${tool}.zip"
-  echo "Downloading prebuilt static ${tool} for macOS Intel (evermeet.cx)..."
-  curl -fL --retry 3 --connect-timeout 20 --max-time 180 \
-    "https://evermeet.cx/ffmpeg/getrelease/${tool}/zip" -o "$zip_path"
-  unzip -o -q "$zip_path" -d "$BIN_DIR"
-  rm -f "$zip_path"
-  chmod +x "$BIN_DIR/$tool"
+fetch_static_ffmpeg() {
+  echo "Fetching prebuilt static FFmpeg/FFprobe via static-ffmpeg (PyPI)..."
+  python3 -m pip install --disable-pip-version-check -q static-ffmpeg
+  read -r FFMPEG_BIN FFPROBE_BIN < <(python3 -c "import static_ffmpeg.run as r; f, p = r.get_or_fetch_platform_executables_else_raise(); print(f, p)")
+  chmod +x "$FFMPEG_BIN" "$FFPROBE_BIN"
 }
 
 if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
@@ -27,10 +23,7 @@ if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
   FFPROBE_BIN="$(command -v ffprobe)"
 elif [ "$ARCH" = "x86_64" ]; then
   # Avoid Homebrew compiling FFmpeg from source on Intel runners (can exceed 25m).
-  fetch_evermeet_intel ffmpeg
-  fetch_evermeet_intel ffprobe
-  FFMPEG_BIN="$BIN_DIR/ffmpeg"
-  FFPROBE_BIN="$BIN_DIR/ffprobe"
+  fetch_static_ffmpeg
 else
   command -v brew >/dev/null || { echo 'Homebrew required for FFmpeg and FFprobe when building on Apple Silicon'; exit 1; }
   brew install ffmpeg
