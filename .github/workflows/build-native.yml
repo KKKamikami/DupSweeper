@@ -8,6 +8,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      build_macos:
+        description: 'Build macOS AppleSilicon & Intel apps'
+        type: boolean
+        default: true
+      allow_partial_macos:
+        description: 'Assemble Release even if a macOS runner times out'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -35,6 +44,7 @@ jobs:
 
   windows:
     name: Build Windows EXE in zh-TW and en
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6
@@ -80,11 +90,14 @@ jobs:
 
   macos:
     name: Build macOS ${{ matrix.arch }} APP
+    if: github.event_name == 'workflow_dispatch' && inputs.build_macos != false
+    continue-on-error: true
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-latest
             arch: AppleSilicon
             upload: native-mac-arm
           - runner: macos-15-intel
@@ -109,6 +122,7 @@ jobs:
 
   ubuntu:
     name: Build and test Ubuntu DEB
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -127,7 +141,8 @@ jobs:
           retention-days: 14
 
   release-assets:
-    name: Assemble 4 downloadable release files
+    name: Assemble downloadable release files
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && needs.unit-tests.result == 'success' && needs.windows.result == 'success' && needs.ubuntu.result == 'success' }}
     needs: [unit-tests, windows, macos, ubuntu]
     runs-on: ubuntu-24.04
     steps:
@@ -137,10 +152,12 @@ jobs:
           name: native-windows
           path: downloads/windows
       - uses: actions/download-artifact@v7
+        continue-on-error: true
         with:
           name: native-mac-arm
           path: downloads/mac_arm
       - uses: actions/download-artifact@v7
+        continue-on-error: true
         with:
           name: native-mac-intel
           path: downloads/mac_intel
@@ -148,8 +165,13 @@ jobs:
         with:
           name: native-ubuntu
           path: downloads/ubuntu
-      - name: Assemble four Release assets
-        run: python3 packaging/assemble_release.py --inputs downloads --output release-assets
+      - name: Assemble Release assets
+        run: |
+          if [ "${{ inputs.allow_partial_macos }}" = "false" ]; then
+            python3 packaging/assemble_release.py --inputs downloads --output release-assets
+          else
+            python3 packaging/assemble_release.py --inputs downloads --output release-assets --allow-partial-macos
+          fi
       - uses: actions/upload-artifact@v6
         with:
           name: DupSweeper_Release_v1.4.0
