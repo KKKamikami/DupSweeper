@@ -3,16 +3,51 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export HOMEBREW_NO_AUTO_UPDATE=1
 export HOMEBREW_NO_INSTALL_CLEANUP=1
-command -v brew >/dev/null || { echo 'Homebrew required for FFmpeg and FFprobe when building'; exit 1; }
 command -v python3 >/dev/null || { echo 'Python 3.11+ required when building'; exit 1; }
-command -v ffmpeg >/dev/null || brew install ffmpeg
-command -v ffprobe >/dev/null || brew install ffmpeg
+
+ARCH="$(uname -m)"
+echo "Building DupSweeper for macOS ($ARCH)"
+
+BIN_DIR="$(pwd)/build-tools-mac"
+mkdir -p "$BIN_DIR"
+
+fetch_evermeet_intel() {
+  local tool="$1"
+  local zip_path="$BIN_DIR/${tool}.zip"
+  echo "Downloading prebuilt static ${tool} for macOS Intel (evermeet.cx)..."
+  curl -fL --retry 3 --connect-timeout 20 --max-time 180 \
+    "https://evermeet.cx/ffmpeg/getrelease/${tool}/zip" -o "$zip_path"
+  unzip -o -q "$zip_path" -d "$BIN_DIR"
+  rm -f "$zip_path"
+  chmod +x "$BIN_DIR/$tool"
+}
+
+if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then
+  FFMPEG_BIN="$(command -v ffmpeg)"
+  FFPROBE_BIN="$(command -v ffprobe)"
+elif [ "$ARCH" = "x86_64" ]; then
+  # Avoid Homebrew compiling FFmpeg from source on Intel runners (can exceed 25m).
+  fetch_evermeet_intel ffmpeg
+  fetch_evermeet_intel ffprobe
+  FFMPEG_BIN="$BIN_DIR/ffmpeg"
+  FFPROBE_BIN="$BIN_DIR/ffprobe"
+else
+  command -v brew >/dev/null || { echo 'Homebrew required for FFmpeg and FFprobe when building on Apple Silicon'; exit 1; }
+  brew install ffmpeg
+  FFMPEG_BIN="$(command -v ffmpeg)"
+  FFPROBE_BIN="$(command -v ffprobe)"
+fi
+
+echo "Using ffmpeg:  $FFMPEG_BIN"
+echo "Using ffprobe: $FFPROBE_BIN"
+"$FFMPEG_BIN" -version | head -n 1 || true
+
 python3 -m pip install --disable-pip-version-check -r requirements-build.txt
 python3 -m PyInstaller --noconfirm --clean --windowed --onedir \
   --name DupSweeper \
   --icon assets/dupsweeper.icns \
-  --add-binary "$(command -v ffmpeg):." \
-  --add-binary "$(command -v ffprobe):." \
+  --add-binary "${FFMPEG_BIN}:." \
+  --add-binary "${FFPROBE_BIN}:." \
   --collect-all PIL \
   --hidden-import dupsweeper_engine \
   --hidden-import dupsweeper_history \
