@@ -31,6 +31,10 @@ from dupsweeper_engine import (Group, Result, FileInfo, child_worker, choose_kee
                               file_kind, norm, inside_folder, inside_any_folder, protected, snapshot, ffmpeg_exe)
 from dupsweeper_history import HistoryStore, storage_path
 try:
+    import dupsweeper_glass as _glass
+except ImportError:
+    _glass = None
+try:
     from send2trash import send2trash
 except ImportError:
     send2trash = None
@@ -88,20 +92,25 @@ class App:
         self.root.protocol('WM_DELETE_WINDOW',self._quit)
 
     def _init_theme(self):
-        # Soft low-saturation macaron palette with clear, readable contrast.
-        self.colors = {
-            'bg':'#F7F5F2', 'surface':'#FFFFFF', 'sage':'#DCECE2',
-            'sage_active':'#C6DFCF', 'sage_text':'#244B34',
-            'lavender':'#EAE3F3', 'lavender_active':'#DCD0EB', 'lavender_text':'#45315E',
-            'blue':'#E1EAF5', 'blue_active':'#CCDAEB', 'blue_text':'#2B4163',
-            'peach':'#F7DFDA', 'peach_active':'#EFCBC3', 'peach_text':'#743429',
-            'cream':'#FAF1DF', 'oat':'#F5F2EE', 'header_bg':'#ECE7E0',
-            'text':'#3A3532', 'muted':'#7A726B', 'line':'#E5DFD7',
-            'accent':'#6B9B82', 'warn':'#7B5520', 'red':'#7E3529',
-            'disabled_bg':'#EFECE8', 'disabled_fg':'#9F978F'
-        }
+        # Soft low-saturation macaron Liquid Glass palette with high readability.
+        if _glass is not None:
+            self.colors = dict(_glass.MACARON_GLASS)
+        else:
+            self.colors = {
+                'bg':'#F4F1F3', 'surface':'#FCFBF9', 'surface_pure':'#FFFFFF',
+                'sage':'#D7EBE0', 'sage_active':'#C6E2D2', 'sage_text':'#1F4A33',
+                'lavender':'#E7DFF3', 'lavender_active':'#D9CDE9', 'lavender_text':'#3F2B5B',
+                'blue':'#DDE7F4', 'blue_active':'#CBDCEF', 'blue_text':'#263F61',
+                'peach':'#F6DCD6', 'peach_active':'#EFC9C0', 'peach_text':'#722F24',
+                'cream':'#FAF1DF', 'oat':'#F5F2EE', 'header_bg':'#EFEBE6',
+                'text':'#332D2A', 'muted':'#746B65', 'line':'#E2DBD4',
+                'accent':'#689C83', 'warn':'#7A531E', 'red':'#7C3226',
+                'disabled_bg':'#F1EFEC', 'disabled_fg':'#A69E96'
+            }
         c=self.colors
         self.root.configure(background=c['bg'])
+        if _glass is not None:
+            _glass.apply_window_glass(self.root)
         style=ttk.Style(self.root)
         style.theme_use('clam')
         base_font = ('Segoe UI' if sys.platform=='win32' and get_language()=='en'
@@ -112,8 +121,6 @@ class App:
         style.configure('Base.TFrame',background=c['bg'])
         style.configure('Panel.TFrame',background=c['surface'],borderwidth=1,relief='solid',bordercolor=c['line'])
         style.configure('Inner.TFrame',background=c['surface'])
-        style.configure('Card.TLabelframe',background=c['surface'],borderwidth=1,relief='solid',bordercolor=c['line'])
-        style.configure('Card.TLabelframe.Label',background=c['surface'],foreground=c['text'],font=(base_font,11,'bold'))
         style.configure('Panel.TLabelframe',background=c['surface'],borderwidth=1,relief='solid',bordercolor=c['line'])
         style.configure('Panel.TLabelframe.Label',background=c['surface'],foreground=c['text'],font=(base_font,11,'bold'))
         style.configure('Panel.TLabel',background=c['surface'],foreground=c['text'])
@@ -144,6 +151,13 @@ class App:
         style.map('Danger.TButton',
                   background=[('active',c['peach_active']),('disabled',c['disabled_bg'])],
                   foreground=[('disabled',c['disabled_fg'])])
+        # Upgrade buttons, cards, and badges to 4x supersampled Liquid Glass capsules.
+        self._glass_refs = []
+        if _glass is not None:
+            try:
+                self._glass_refs = _glass.install_glass_styles(style, self.root, base_font)
+            except Exception:
+                self._glass_refs = []
         style.configure('TCheckbutton',background=c['surface'],foreground=c['text'],padding=(4,4))
         # Explicit rounded pastel checkbox indicator.
         from PIL import Image, ImageDraw, ImageTk
@@ -171,13 +185,13 @@ class App:
         style.configure('TickBox.TCheckbutton',background=c['surface'],foreground=c['text'],padding=(4,5))
         style.map('TickBox.TCheckbutton',background=[('active',c['surface'])])
         style.map('TCheckbutton',background=[('active',c['surface'])])
-        style.configure('Treeview',background=c['surface'],fieldbackground=c['surface'],
-                        foreground=c['text'],rowheight=32,borderwidth=0,font=(base_font,10))
+        style.configure('Treeview',background=c['surface_pure'],fieldbackground=c['surface_pure'],
+                        foreground=c['text'],rowheight=36,borderwidth=0,font=(base_font,10))
         style.map('Treeview',background=[('selected',c['lavender'])],foreground=[('selected',c['lavender_text'])])
-        style.configure('Treeview.Heading',background=c['header_bg'],foreground=c['text'],padding=(8,8),
+        style.configure('Treeview.Heading',background=c['header_bg'],foreground=c['text'],padding=(10,9),
                         font=(base_font,10,'bold'),relief='flat')
         style.map('Treeview.Heading',background=[('active','#E3DDD4')])
-        style.configure('TEntry',padding=5,fieldbackground='#FAF8F5',bordercolor=c['line'],lightcolor=c['line'],darkcolor=c['line'])
+        style.configure('TEntry',padding=6,fieldbackground='#FFFFFF',bordercolor=c['line'],lightcolor=c['line'],darkcolor=c['line'])
         style.configure('TProgressbar',background=c['accent'],troughcolor=c['oat'],borderwidth=0,thickness=8)
         style.configure('TPanedwindow',background=c['bg'])
         style.configure('Sash',sashthickness=8,background=c['bg'])

@@ -18,6 +18,7 @@ python3 -m PyInstaller --noconfirm --clean --windowed --onedir \
   --hidden-import dupsweeper_history \
   --hidden-import dupsweeper_i18n \
   --hidden-import dupsweeper_en \
+  --hidden-import dupsweeper_glass \
   dupsweeper.py
 test -x dist/DupSweeper.app/Contents/MacOS/DupSweeper || { echo 'Build failed: missing DupSweeper executable'; exit 1; }
 codesign --force --deep --sign - dist/DupSweeper.app

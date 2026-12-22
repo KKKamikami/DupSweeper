@@ -17,6 +17,7 @@ foreach ($flavor in @(@('DupSweeper_zh-TW','dupsweeper.py'), @('DupSweeper_en','
       --hidden-import dupsweeper_i18n `
       --hidden-import dupsweeper_engine `
       --hidden-import dupsweeper_history `
+      --hidden-import dupsweeper_glass `
       $entry
     if ($LASTEXITCODE -ne 0) { throw "Windows $name build failed" }
     if (-not (Test-Path "dist/$name.exe")) { throw "$name.exe was not generated" }
