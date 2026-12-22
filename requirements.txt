@@ -1,0 +1,4 @@
+# Runtime dependencies for running DupSweeper from source.
+# Optional: install FFmpeg/FFprobe on PATH for similar video detection.
+Pillow>=10,<13
+Send2Trash>=1.8,<2
