@@ -17,18 +17,17 @@ for lang in ('zh-TW','en'):
         assert app.tree.winfo_ismapped()
         assert app.smart.winfo_ismapped() and app.trash.winfo_ismapped()
         assert not hasattr(app,'settings_scroll')
-        assert app._layout_mode==('grid' if w>=1180 and h>=1000 else 'tabs')
-        if app._layout_mode=='tabs':
-            assert app.tabbar.winfo_ismapped()
-            for i,card in enumerate((app.folder_frame,app.pref_frame,app.excludes_frame,app.opts_frame)):
-                app._select_card(i)
-                root.update()
-                assert card.winfo_ismapped(),(lang,w,h,i)
-                assert card.winfo_width()<=root.winfo_width(),(lang,w,h,i)
-        else:
-            assert all(c.winfo_ismapped() for c in (app.folder_frame,app.pref_frame,app.excludes_frame,app.opts_frame))
-            assert app.folder_frame.winfo_x()==app.excludes_frame.winfo_x()
-        if app._layout_mode=='tabs':app._select_card(3);root.update()
+        assert app._layout_mode==('side' if w>=980 else 'tabs')
+        assert app.tabbar.winfo_ismapped()
+        for i,card in enumerate((app.folder_frame,app.pref_frame,app.excludes_frame,app.opts_frame)):
+            app._select_card(i)
+            root.update()
+            assert card.winfo_ismapped(),(lang,w,h,i)
+            assert card.winfo_width()<=root.winfo_width(),(lang,w,h,i)
+        if app._layout_mode=='side':
+            assert app.results_panel.winfo_x() >= app.sidebar.winfo_x() + app.sidebar.winfo_width() - 2
+            assert app.results_panel.winfo_height() >= app.workspace.winfo_height() - 20
+        app._select_card(3);root.update()
         # Typography is OS/font dependent. A short label may legitimately
         # render under 120px, so validate visibility and actual fit instead.
         for row,label in app.media_rows:

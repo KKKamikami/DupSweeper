@@ -61,8 +61,8 @@ class App:
     def __init__(self,root):
         self.root=root
         root.title(T('DupSweeper v1.4.0｜重複檔案整理'))
-        root.geometry('1180x810')
-        root.minsize(780,720)
+        root.geometry('1280x820')
+        root.minsize(820,660)
         self.paths=[]
         self.preferred_paths=self._load_preferences()
         self.excluded_paths=self._load_excluded()
@@ -88,51 +88,75 @@ class App:
         self.root.protocol('WM_DELETE_WINDOW',self._quit)
 
     def _init_theme(self):
-        # Muted pastel palette with high-contrast typography; do not recolor system dialogs.
+        # Soft low-saturation macaron palette with clear, readable contrast.
         self.colors = {
-            'bg':'#F6F7FA', 'surface':'#FFFFFF', 'sage':'#DAEBE2',
-            'lavender':'#ECE7F6', 'blue':'#E5EEF5', 'peach':'#F7E8E4',
-            'text':'#273746', 'muted':'#596B7B', 'line':'#D5DFE5',
-            'accent':'#547C73', 'warn':'#875F4C', 'red':'#915456'
+            'bg':'#F7F5F2', 'surface':'#FFFFFF', 'sage':'#DCECE2',
+            'sage_active':'#C6DFCF', 'sage_text':'#244B34',
+            'lavender':'#EAE3F3', 'lavender_active':'#DCD0EB', 'lavender_text':'#45315E',
+            'blue':'#E1EAF5', 'blue_active':'#CCDAEB', 'blue_text':'#2B4163',
+            'peach':'#F7DFDA', 'peach_active':'#EFCBC3', 'peach_text':'#743429',
+            'cream':'#FAF1DF', 'oat':'#F5F2EE', 'header_bg':'#ECE7E0',
+            'text':'#3A3532', 'muted':'#7A726B', 'line':'#E5DFD7',
+            'accent':'#6B9B82', 'warn':'#7B5520', 'red':'#7E3529',
+            'disabled_bg':'#EFECE8', 'disabled_fg':'#9F978F'
         }
         c=self.colors
         self.root.configure(background=c['bg'])
         style=ttk.Style(self.root)
         style.theme_use('clam')
-        style.configure('.',font=('Segoe UI' if sys.platform=='win32' and get_language()=='en' else 'Microsoft JhengHei UI' if sys.platform=='win32' else ('Helvetica Neue' if sys.platform=='darwin' and get_language()=='en' else 'PingFang TC' if sys.platform=='darwin' else 'Noto Sans CJK TC'),11),
-                        background=c['bg'],foreground=c['text'])
+        base_font = ('Segoe UI' if sys.platform=='win32' and get_language()=='en'
+                     else 'Microsoft JhengHei UI' if sys.platform=='win32'
+                     else ('Helvetica Neue' if sys.platform=='darwin' and get_language()=='en'
+                           else 'PingFang TC' if sys.platform=='darwin' else 'Noto Sans CJK TC'))
+        style.configure('.',font=(base_font,10),background=c['bg'],foreground=c['text'])
         style.configure('Base.TFrame',background=c['bg'])
-        style.configure('Panel.TFrame',background=c['surface'])
-        style.configure('Panel.TLabelframe',background=c['surface'],borderwidth=1,relief='flat')
-        style.configure('Panel.TLabelframe.Label',background=c['surface'],foreground=c['text'],font=('',11,'bold'))
+        style.configure('Panel.TFrame',background=c['surface'],borderwidth=1,relief='solid',bordercolor=c['line'])
+        style.configure('Inner.TFrame',background=c['surface'])
+        style.configure('Card.TLabelframe',background=c['surface'],borderwidth=1,relief='solid',bordercolor=c['line'])
+        style.configure('Card.TLabelframe.Label',background=c['surface'],foreground=c['text'],font=(base_font,11,'bold'))
+        style.configure('Panel.TLabelframe',background=c['surface'],borderwidth=1,relief='solid',bordercolor=c['line'])
+        style.configure('Panel.TLabelframe.Label',background=c['surface'],foreground=c['text'],font=(base_font,11,'bold'))
         style.configure('Panel.TLabel',background=c['surface'],foreground=c['text'])
         style.configure('Muted.TLabel',background=c['bg'],foreground=c['muted'])
-        style.configure('PanelMuted.TLabel',background=c['surface'],foreground=c['muted'])
-        style.configure('Header.TLabel',font=('',22,'bold'),background=c['bg'],foreground=c['text'])
-        style.configure('TButton',padding=(10,5),borderwidth=1,background=c['blue'],
-                        foreground=c['text'],relief='flat')
-        style.map('TButton',background=[('active',c['sage']),('disabled','#F0F1F2')],
-                  foreground=[('disabled','#9BA4AA')])
-        style.configure('Tabs.TButton',padding=(9,4),background=c['blue'])
-        style.configure('SelectedTabs.TButton',padding=(9,4),background=c['sage'],foreground='#25483E')
-        style.map('Tabs.TButton',background=[('active',c['sage'])])
-        style.configure('Primary.TButton',background=c['sage'],foreground='#25483E',font=('',11,'bold'))
-        style.map('Primary.TButton',background=[('active','#D0E5D7')])
-        style.configure('Danger.TButton',background=c['peach'],foreground='#80494B',font=('',11,'bold'))
-        style.map('Danger.TButton',background=[('active','#EED6D2')])
-        style.configure('TCheckbutton',background=c['surface'],foreground=c['text'],padding=(6,6))
-        # Explicit checked tick, not the platform/clam 'X' glyph.
+        style.configure('PanelMuted.TLabel',background=c['surface'],foreground=c['muted'],font=(base_font,9))
+        style.configure('Header.TLabel',font=(base_font,21,'bold'),background=c['bg'],foreground=c['text'])
+        style.configure('Badge.TLabel',font=(base_font,9,'bold'),background=c['lavender'],
+                        foreground=c['lavender_text'],padding=(10,4))
+        style.configure('TButton',padding=(10,6),borderwidth=0,background=c['blue'],
+                        foreground=c['blue_text'],relief='flat',font=(base_font,10))
+        style.map('TButton',
+                  background=[('active',c['blue_active']),('disabled',c['disabled_bg'])],
+                  foreground=[('disabled',c['disabled_fg'])])
+        style.configure('TMenubutton',padding=(10,6),borderwidth=0,background=c['lavender'],
+                        foreground=c['lavender_text'],relief='flat',font=(base_font,10))
+        style.map('TMenubutton',
+                  background=[('active',c['lavender_active']),('disabled',c['disabled_bg'])],
+                  foreground=[('disabled',c['disabled_fg'])])
+        style.configure('Tabs.TButton',padding=(8,6),background=c['oat'],foreground=c['muted'],font=(base_font,10))
+        style.configure('SelectedTabs.TButton',padding=(8,6),background=c['lavender'],
+                        foreground=c['lavender_text'],font=(base_font,10,'bold'))
+        style.map('Tabs.TButton',background=[('active',c['lavender_active'])],foreground=[('active',c['lavender_text'])])
+        style.configure('Primary.TButton',background=c['sage'],foreground=c['sage_text'],font=(base_font,10,'bold'))
+        style.map('Primary.TButton',
+                  background=[('active',c['sage_active']),('disabled',c['disabled_bg'])],
+                  foreground=[('disabled',c['disabled_fg'])])
+        style.configure('Danger.TButton',background=c['peach'],foreground=c['peach_text'],font=(base_font,10,'bold'))
+        style.map('Danger.TButton',
+                  background=[('active',c['peach_active']),('disabled',c['disabled_bg'])],
+                  foreground=[('disabled',c['disabled_fg'])])
+        style.configure('TCheckbutton',background=c['surface'],foreground=c['text'],padding=(4,4))
+        # Explicit rounded pastel checkbox indicator.
         from PIL import Image, ImageDraw, ImageTk
         scale = max(1.0, self.root.winfo_fpixels('1i') / 96.0)
-        side = round(19 * min(1.6, scale))
+        side = round(18 * min(1.6, scale))
         images = []
         for checked in (False, True):
             hi = side * 4
             im = Image.new('RGBA',(hi,hi),(0,0,0,0))
             draw = ImageDraw.Draw(im)
             draw.rounded_rectangle((3,3,hi-4,hi-4),radius=hi//4,
-                                   fill=('#527C72' if checked else '#FFFFFF'),
-                                   outline=('#527C72' if checked else '#9CAEBB'),width=max(4,hi//18))
+                                   fill=(c['accent'] if checked else '#FFFFFF'),
+                                   outline=(c['accent'] if checked else '#BFB7AE'),width=max(4,hi//18))
             if checked:
                 draw.line([(hi*.24,hi*.52),(hi*.43,hi*.71),(hi*.77,hi*.31)],
                           fill='#FFFFFF',width=max(7,hi//10),joint='curve')
@@ -144,16 +168,19 @@ class App:
                 ('TickBox.indicator',{'side':'left','sticky':'w'}),
                 ('Checkbutton.focus', {'side':'left','sticky':'nswe','children':[
                     ('Checkbutton.label',{'sticky':'nswe'})]})]})])
-        style.configure('TickBox.TCheckbutton',background=c['surface'],foreground=c['text'],padding=(5,6))
+        style.configure('TickBox.TCheckbutton',background=c['surface'],foreground=c['text'],padding=(4,5))
         style.map('TickBox.TCheckbutton',background=[('active',c['surface'])])
         style.map('TCheckbutton',background=[('active',c['surface'])])
         style.configure('Treeview',background=c['surface'],fieldbackground=c['surface'],
-                        foreground=c['text'],rowheight=34,borderwidth=0)
-        style.map('Treeview',background=[('selected',c['lavender'])],foreground=[('selected',c['text'])])
-        style.configure('Treeview.Heading',background=c['blue'],foreground=c['text'],padding=9,
-                        font=('',11,'bold'),relief='flat')
-        style.configure('TEntry',padding=5,fieldbackground=c['surface'])
-        style.configure('TProgressbar',background=c['accent'],troughcolor=c['blue'],borderwidth=0)
+                        foreground=c['text'],rowheight=32,borderwidth=0,font=(base_font,10))
+        style.map('Treeview',background=[('selected',c['lavender'])],foreground=[('selected',c['lavender_text'])])
+        style.configure('Treeview.Heading',background=c['header_bg'],foreground=c['text'],padding=(8,8),
+                        font=(base_font,10,'bold'),relief='flat')
+        style.map('Treeview.Heading',background=[('active','#E3DDD4')])
+        style.configure('TEntry',padding=5,fieldbackground='#FAF8F5',bordercolor=c['line'],lightcolor=c['line'],darkcolor=c['line'])
+        style.configure('TProgressbar',background=c['accent'],troughcolor=c['oat'],borderwidth=0,thickness=8)
+        style.configure('TPanedwindow',background=c['bg'])
+        style.configure('Sash',sashthickness=8,background=c['bg'])
 
     def _build(self):
         self._init_theme()
@@ -167,7 +194,7 @@ class App:
         header.columnconfigure(0,weight=1)
         ttk.Label(header,text='DupSweeper',style='Header.TLabel').grid(row=0,column=0,sticky='w')
         ttk.Label(header,text=T('找重複、選保留、確認後移除'),style='Muted.TLabel').grid(row=1,column=0,sticky='w')
-        ttk.Label(header,text=T('v1.4.0 · 本機處理'),style='Muted.TLabel').grid(row=0,column=1,sticky='e')
+        ttk.Label(header,text=T('v1.4.0 · 本機處理'),style='Badge.TLabel').grid(row=0,column=1,sticky='e')
         tools=ttk.Frame(main,style='Base.TFrame')
         tools.grid(row=1,column=0,sticky='ew',pady=(0,9))
         self.history_btn=ttk.Button(tools,text=T('歷史快速檢查'),command=self._start_history)
@@ -196,19 +223,20 @@ class App:
         self.workspace.columnconfigure(0,weight=1)
         self.workspace.rowconfigure(1,weight=1)
         self.workspace.rowconfigure(2,weight=0)
-        # No scrolling settings side rail: all cards or explicit visible tabs.
-        settings=ttk.Frame(self.workspace,style='Base.TFrame')
-        self.settings_inner=settings
-        self.settings_panel=settings
-        self.settings_inner.rowconfigure(0,weight=1)
-        settings.grid(row=0,column=0,sticky='ew')
-        self.tabbar=ttk.Frame(self.workspace,style='Base.TFrame')
+        # Left sidebar holds compact settings tabs; right side gives maximum
+        # height & width to the duplicate results table.
+        self.sidebar=ttk.Frame(self.workspace,style='Base.TFrame')
+        self.tabbar=ttk.Frame(self.sidebar,style='Base.TFrame')
         self.card_tabs=[]
         for i,name in enumerate((T('掃描位置'),T('優先保留'),T('排除資料夾'),T('相似媒體'))):
             btn=ttk.Button(self.tabbar,text=name,style='Tabs.TButton',command=lambda k=i:self._select_card(k))
-            btn.grid(row=0,column=i,sticky='ew',padx=(0,8))
+            btn.grid(row=0,column=i,sticky='ew',padx=(0,6))
             self.tabbar.columnconfigure(i,weight=1)
             self.card_tabs.append(btn)
+        settings=ttk.Frame(self.sidebar,style='Base.TFrame')
+        self.settings_inner=settings
+        self.settings_panel=settings
+        self.settings_inner.rowconfigure(0,weight=1)
         self.active_card=0
         self.settings_toggle=None
         self.settings_expanded=True
@@ -284,7 +312,7 @@ class App:
                 (T('智慧選取相似照片／圖片（信任）'),self.trust_photo,self._trust_changed),
                 (T('智慧選取相似影片（信任）'),self.trust_video,self._trust_changed),
                 (T('允許手動標記其他相似媒體'),self.allow_near,None)):
-            row=ttk.Frame(opts,style='Panel.TFrame')
+            row=ttk.Frame(opts,style='Inner.TFrame')
             row.columnconfigure(1,weight=1)
             chk=ttk.Checkbutton(row,style='TickBox.TCheckbutton',variable=variable,command=command,
                                 takefocus=True)
@@ -305,47 +333,47 @@ class App:
                                    style='PanelMuted.TLabel',wraplength=260,justify='left')
         self._layout_media_options(False)
 
-        results=ttk.Frame(self.workspace,style='Panel.TFrame',padding=(15,12))
+        results=ttk.Frame(self.workspace,style='Panel.TFrame',padding=(14,12))
         self.results_panel=results
-        results.grid(row=1,column=0,sticky='nsew',pady=(10,0))
         results.columnconfigure(0,weight=1)
         results.rowconfigure(1,weight=1)
-        search=ttk.Frame(results,style='Panel.TFrame')
-        search.grid(row=0,column=0,sticky='ew',pady=(0,7))
+        search=ttk.Frame(results,style='Inner.TFrame')
+        search.grid(row=0,column=0,columnspan=2,sticky='ew',pady=(0,8))
         search.columnconfigure(0,weight=1)
         self.summary=tk.StringVar(value=T('尚無掃描結果'))
-        self.summary_label=ttk.Label(search,textvariable=self.summary,style='Panel.TLabel',wraplength=500,justify='left')
+        self.summary_label=ttk.Label(search,textvariable=self.summary,style='Panel.TLabel',wraplength=480,justify='left')
         self.summary_label.grid(row=0,column=0,sticky='ew')
         ttk.Label(search,text=T('搜尋：'),style='Panel.TLabel').grid(row=0,column=1,sticky='e')
         self.filter=tk.StringVar()
-        entry=ttk.Entry(search,textvariable=self.filter,width=22)
+        entry=ttk.Entry(search,textvariable=self.filter,width=20)
         entry.grid(row=0,column=2,sticky='e',padx=(7,0))
         entry.insert(0,'')
         self.filter.trace_add('write',lambda *_:self._schedule_filter())
         cols=('state','size','quality','path')
-        self.tree=ttk.Treeview(results,columns=cols,show='tree headings',selectmode='extended',height=6)
+        self.tree=ttk.Treeview(results,columns=cols,show='tree headings',selectmode='extended',height=12)
         for k,t in [('#0',T('群組／檔案')),('state',T('建議')),('size',T('大小')),('quality',T('畫質')),('path',T('位置'))]:
             self.tree.heading(k,text=t)
-        self.tree.column('#0',width=260,minwidth=160,stretch=False)
-        self.tree.column('state',width=170,minwidth=130,stretch=False)
-        self.tree.column('size',width=90,minwidth=65,anchor='e',stretch=False)
-        self.tree.column('quality',width=175,minwidth=110,stretch=False)
-        self.tree.column('path',width=400,minwidth=140,stretch=True)
+        self.tree.column('#0',width=240,minwidth=150,stretch=False)
+        self.tree.column('state',width=155,minwidth=120,stretch=False)
+        self.tree.column('size',width=86,minwidth=64,anchor='e',stretch=False)
+        self.tree.column('quality',width=160,minwidth=105,stretch=False)
+        self.tree.column('path',width=380,minwidth=140,stretch=True)
         self.tree.grid(row=1,column=0,sticky='nsew')
         sy=ttk.Scrollbar(results,orient='vertical',command=self.tree.yview)
         sx=ttk.Scrollbar(results,orient='horizontal',command=self.tree.xview)
         sy.grid(row=1,column=1,sticky='ns')
         sx.grid(row=2,column=0,sticky='ew')
         self.tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
-        self.tree.tag_configure('warn',foreground='#946947')
-        self.tree.tag_configure('marked',foreground='#9A4E56')
-        self.tree.tag_configure('keeper',foreground='#477B64')
-        self.tree.tag_configure('protected',foreground='#69747D')
-        self.tree.tag_configure('near',foreground='#587897')
+        self.tree.tag_configure('group',background=c['oat'],foreground=c['text'])
+        self.tree.tag_configure('warn',background=c['cream'],foreground=c['warn'])
+        self.tree.tag_configure('marked',background='#FBEFED',foreground=c['red'])
+        self.tree.tag_configure('keeper',background='#EDF6F0',foreground='#245036')
+        self.tree.tag_configure('protected',background='#F2F0ED',foreground='#6E6964')
+        self.tree.tag_configure('near',background='#EDF3FA',foreground='#375A82')
         self.tree.bind('<Double-1>',self._double)
         self.tree.bind('<Control-c>',lambda ev:self._copy())
         self.more=ttk.Button(results,text=T('顯示更多結果'),command=self._load_more)
-        self.more.grid(row=3,column=0,sticky='e',pady=(5,0))
+        self.more.grid(row=3,column=0,columnspan=2,sticky='e',pady=(6,0))
         self.more.grid_remove()
 
         actions=ttk.Frame(main,style='Base.TFrame')
@@ -369,7 +397,7 @@ class App:
         self.marked_label=tk.StringVar(value=T('待移除：0 份'))
         ttk.Label(main,textvariable=self.marked_label,style='Muted.TLabel').grid(row=5,column=0,sticky='w')
         self.root.bind('<Configure>',self._adapt,add='+')
-        self._adapt_layout(1180,810)
+        self._adapt_layout(1280,820)
 
     def _layout_media_options(self,wide):
         # Use two rows only if there is genuinely enough horizontal space.
@@ -399,78 +427,84 @@ class App:
 
     def _select_card(self,index):
         self.active_card=index
-        if getattr(self,'_layout_mode',None)=='tabs':
-            for i,frame in enumerate((self.folder_frame,self.pref_frame,self.excludes_frame,self.opts_frame)):
-                if i==index: frame.grid(row=0,column=0,sticky='nsew')
-                else: frame.grid_remove()
-            for i,btn in enumerate(self.card_tabs):
-                btn.configure(style='SelectedTabs.TButton' if i==index else 'Tabs.TButton')
+        for i,frame in enumerate((self.folder_frame,self.pref_frame,self.excludes_frame,self.opts_frame)):
+            if i==index: frame.grid(row=0,column=0,sticky='nsew')
+            else: frame.grid_remove()
+        for i,btn in enumerate(self.card_tabs):
+            btn.configure(style='SelectedTabs.TButton' if i==index else 'Tabs.TButton')
 
     def _adapt_layout(self,width,height=None):
         if height is None: height=self.root.winfo_height()
-        # Never force four cards across a single row. Use 2x2 only on tall,
-        # spacious windows, otherwise display four explicit, discoverable tabs.
-        mode='grid' if width>=1180 and height>=1000 else 'tabs'
+        # Use side-by-side workspace on standard/wide windows so the results
+        # table always receives full vertical height and all extra space.
+        mode='side' if width>=980 else 'tabs'
         if self._layout_mode!=mode:
             self._layout_mode=mode
             self._compact=(mode=='tabs')
-            for frame in (self.folder_frame,self.pref_frame,self.excludes_frame,self.opts_frame):
-                frame.grid_forget()
+            self.sidebar.grid_forget()
+            self.results_panel.grid_forget()
             self.tabbar.grid_forget()
             self.settings_inner.grid_forget()
-            self.results_panel.grid_forget()
+            for frame in (self.folder_frame,self.pref_frame,self.excludes_frame,self.opts_frame):
+                frame.grid_forget()
+            self.workspace.columnconfigure(0,weight=0,minsize=0)
+            self.workspace.columnconfigure(1,weight=0,minsize=0)
             self.workspace.rowconfigure(0,weight=0)
             self.workspace.rowconfigure(1,weight=0)
-            self.workspace.rowconfigure(2,weight=0)
-            for i in range(4):
-                self.settings_inner.columnconfigure(i,weight=0,uniform='')
-            if mode=='tabs':
-                self.workspace.rowconfigure(2,weight=1)
-                self.tabbar.grid(row=0,column=0,sticky='ew',pady=(0,5))
-                self.settings_inner.grid(row=1,column=0,sticky='ew')
-                self.results_panel.grid(row=2,column=0,sticky='nsew',pady=(8,0))
-                self.settings_inner.columnconfigure(0,weight=1,uniform='')
-                self._select_card(self.active_card)
+            self.settings_inner.columnconfigure(0,weight=1,uniform='')
+            if mode=='side':
+                side_w = 340 if width < 1200 else 370
+                self.workspace.columnconfigure(0,weight=0,minsize=side_w)
+                self.workspace.columnconfigure(1,weight=1)
+                self.workspace.rowconfigure(0,weight=1)
+                self.sidebar.grid(row=0,column=0,sticky='nsew',padx=(0,12))
+                self.sidebar.columnconfigure(0,weight=1)
+                self.sidebar.rowconfigure(1,weight=1)
+                self.tabbar.grid(row=0,column=0,sticky='ew',pady=(0,6))
+                self.settings_inner.grid(row=1,column=0,sticky='nsew')
+                self.results_panel.grid(row=0,column=1,sticky='nsew')
             else:
+                self.workspace.columnconfigure(0,weight=1)
                 self.workspace.rowconfigure(1,weight=1)
-                self.settings_inner.grid(row=0,column=0,sticky='ew')
-                self.results_panel.grid(row=1,column=0,sticky='nsew',pady=(10,0))
-                self.settings_inner.columnconfigure(0,weight=1,uniform='settings')
-                self.settings_inner.columnconfigure(1,weight=1,uniform='settings')
-                for i,frame in enumerate((self.folder_frame,self.pref_frame,self.excludes_frame,self.opts_frame)):
-                    frame.grid(row=i//2,column=i%2,sticky='nsew',padx=(0,8) if i%2==0 else 0,pady=(0,7) if i<2 else 0)
-        # 2x2 tabs in genuinely narrow windows; one line otherwise.
-        tab_cols=2 if width<940 else 4
+                self.sidebar.grid(row=0,column=0,sticky='ew',pady=(0,8))
+                self.sidebar.columnconfigure(0,weight=1)
+                self.sidebar.rowconfigure(1,weight=0)
+                self.tabbar.grid(row=0,column=0,sticky='ew',pady=(0,6))
+                self.settings_inner.grid(row=1,column=0,sticky='ew')
+                self.results_panel.grid(row=1,column=0,sticky='nsew')
+            self._select_card(self.active_card)
+        # 2x2 tabs in the left sidebar or narrow windows; 4 in a row otherwise.
+        tab_cols = 2 if (mode=='side' or width<940) else 4
         if getattr(self,'_tab_cols',None)!=tab_cols:
             self._tab_cols=tab_cols
             for b in self.card_tabs:b.grid_forget()
             for i in range(4):self.tabbar.columnconfigure(i,weight=0,uniform='')
             for i,b in enumerate(self.card_tabs):
                 r,k=divmod(i,tab_cols)
-                b.grid(row=r,column=k,sticky='ew',padx=(0,6),pady=(0,4))
+                b.grid(row=r,column=k,sticky='ew',padx=(0,4) if k<tab_cols-1 else 0,pady=(0,4))
             for i in range(tab_cols):self.tabbar.columnconfigure(i,weight=1,uniform='tabs')
-        # Wrap every description according to the *actual available width*.
-        if mode=='grid':
-            card_width=max(300,(width-78)//2)
+        # Wrap every description according to the actual card width.
+        if mode=='side':
+            card_width = 340 if width < 1200 else 370
         else:
-            card_width=max(310,width-70)
-        inner=max(210,card_width-48)
-        rows=2 if height<800 else 3
+            card_width = max(310, width - 56)
+        inner = max(210, card_width - 34)
+        rows = 8 if mode=='side' and height >= 820 else (5 if mode=='side' else 2)
         self.folders.configure(height=rows)
         self.preferred_list.configure(height=rows)
         self.excluded_list.configure(height=rows)
         self.preferred_hint.configure(wraplength=inner)
         self.exclude_hint.configure(wraplength=inner)
         self.exclusion_skip_check.configure(state='normal' if self.mode is None else 'disabled')
-        self._layout_media_options(wide=(mode=='tabs' and (width>=1060 or height<770)))
-        label_width=max(160,((inner-28)//2 if mode=='tabs' and (width>=1060 or height<770) else inner-28))
+        wide_media = (mode=='tabs' and width >= 760)
+        self._layout_media_options(wide=wide_media)
+        label_width = max(140, ((inner - 26)//2 if wide_media else inner - 26))
         for _,lab in self.media_rows:lab.configure(wraplength=label_width)
         self.media_hint.configure(wraplength=inner)
-        self.summary_label.configure(wraplength=max(180,width-375))
-        self.progress_label.configure(wraplength=max(180,width-55))
-        # Important actions stay visible; rarely used commands move to
-        # discoverable More menus at small widths, rather than consuming rows.
-        compact_toolbar=width<1170
+        results_w = max(240, (width - card_width - 320) if mode=='side' else (width - 340))
+        self.summary_label.configure(wraplength=results_w)
+        self.progress_label.configure(wraplength=max(180, width - 55))
+        compact_toolbar=width<1120
         if getattr(self,'_compact_toolbar',None)!=compact_toolbar:
             self._compact_toolbar=compact_toolbar
             for b in [*self.toolbar_buttons,self.scan_more]:b.grid_forget()
@@ -481,9 +515,9 @@ class App:
             else:
                 visible=self.toolbar_buttons
             for i,b in enumerate(visible):
-                b.grid(row=0,column=i,sticky='ew',padx=(0,6))
+                b.grid(row=0,column=i,sticky='ew',padx=(0,6) if i<len(visible)-1 else 0)
                 tools.columnconfigure(i,weight=1,uniform='tools')
-        compact_actions=width<1230
+        compact_actions=width<1180
         if getattr(self,'_compact_actions',None)!=compact_actions:
             self._compact_actions=compact_actions
             for b in [*self.action_buttons,self.action_more]:b.grid_forget()
@@ -494,10 +528,10 @@ class App:
             else:
                 visible=self.action_buttons
             for i,b in enumerate(visible):
-                b.grid(row=0,column=i,sticky='ew',padx=(0,6))
+                b.grid(row=0,column=i,sticky='ew',padx=(0,6) if i<len(visible)-1 else 0)
                 tools.columnconfigure(i,weight=1,uniform='tools')
-        self.tree.column('#0',width=185 if width<1000 else 260)
-        self.tree.column('quality',width=115 if width<1000 else 175)
+        self.tree.column('#0',width=190 if width<1050 else 245)
+        self.tree.column('quality',width=115 if width<1050 else 160)
     def _toggle_settings(self):
         # Backwards-compatible entry point for former UI automation.
         self._select_card((self.active_card+1)%4)
@@ -883,7 +917,6 @@ class App:
     def _render(self):
         self.filter_job=None
         self._layout_pending=None
-        self._layout_mode=None
         self.more.grid_remove()
         self.tree.delete(*self.tree.get_children())
         self.item_map.clear()
@@ -903,7 +936,7 @@ class App:
                     else T(g.note))
             self.tree.insert('', 'end',iid=group_id,
                              text=T(f'{n:04d}｜{kind_name[g.kind]}（{len(g.files)} 份）'),
-                             values=('', '', '', note), open=(len(self.result.groups)<160))
+                             values=('', '', '', note), open=(len(self.result.groups)<160), tags=('group',))
             self.row_groups[group_id]=g
             keeper=choose_keeper(g.files,self.result.qualities,self.preferred_paths)
             for j,x in enumerate(g.files):

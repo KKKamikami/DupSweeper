@@ -19,15 +19,15 @@ def inspect(lang):
         assert app.settings_panel.winfo_ismapped()
         assert not hasattr(app,'settings_scroll')
         assert app.exclusion_skip_check.winfo_exists()
-        if app._layout_mode=='tabs':
-            assert app.tabbar.winfo_ismapped(),width
-            for j in range(4):
-                app._select_card(j)
-                root.update()
-                assert (app.folder_frame,app.pref_frame,app.excludes_frame,app.opts_frame)[j].winfo_ismapped()
+        assert app.tabbar.winfo_ismapped(),width
+        for j in range(4):
+            app._select_card(j)
+            root.update()
+            assert (app.folder_frame,app.pref_frame,app.excludes_frame,app.opts_frame)[j].winfo_ismapped()
+            if app._layout_mode=='tabs':
                 assert app.results_panel.winfo_y() >= app.settings_panel.winfo_y()
-        else:
-            assert all(f.winfo_ismapped() for f in (app.folder_frame,app.pref_frame,app.excludes_frame,app.opts_frame))
+            else:
+                assert app.results_panel.winfo_x() >= app.sidebar.winfo_x() + app.sidebar.winfo_width() - 2
     if lang=='en':
         assert 'Duplicate File Manager' in root.title()
         assert app.scan.cget('text')=='Full Rescan'
