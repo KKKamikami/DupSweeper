@@ -14,7 +14,14 @@ mkdir -p "$BIN_DIR"
 fetch_static_ffmpeg() {
   echo "Fetching prebuilt static FFmpeg/FFprobe via static-ffmpeg (PyPI)..."
   python3 -m pip install --disable-pip-version-check -q static-ffmpeg
-  read -r FFMPEG_BIN FFPROBE_BIN < <(python3 -c "import static_ffmpeg.run as r; f, p = r.get_or_fetch_platform_executables_else_raise(); print(f, p)")
+  local paths
+  paths="$(python3 -c "import contextlib, sys, static_ffmpeg.run as r
+with contextlib.redirect_stdout(sys.stderr):
+    f, p = r.get_or_fetch_platform_executables_else_raise()
+print(f)
+print(p)")"
+  FFMPEG_BIN="$(printf '%s\n' "$paths" | sed -n '1p')"
+  FFPROBE_BIN="$(printf '%s\n' "$paths" | sed -n '2p')"
   chmod +x "$FFMPEG_BIN" "$FFPROBE_BIN"
 }
 
